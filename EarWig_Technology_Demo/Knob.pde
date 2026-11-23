@@ -58,6 +58,7 @@ boolean dragging = false;
  
   
 float angle;
+//Uses a Logarithmic scale for frequency so that the knob covers the whole range more evenly
 if (controlType.equals("EQ") && label.equals("FREQ")) {
   angle = map(log(pan), log(minValue), log(maxValue),
               radians(135), radians(405));
@@ -117,13 +118,15 @@ void mouseDragged() {
     
     pan = constrain(pan, minValue, maxValue);
     
-//Pan is displayed as -1(Left) to 1 (Right), this converts it to Reapers normalized  
+//Pan is displayed as -1(Left) to 1 (Right), this converts it to Reapers normalized  0 to 1 range
   if (controlType.equals("PAN")) {
       float reaperPan = (pan + 1.0) / 2.0;
 oscManager.setPan(trackNumber, reaperPan);
     }
-
+//ReaEQ EQ knobs
 else if (controlType.equals("EQ")) {
+  int controlIndex = label.equals("GAIN") ? 0 : label.equals("FREQ") ? 1 : 2;
+  storeEQTrackValue(selectedEQTrack, eqBand, controlIndex, pan);
 
 println("EQ knob: " + label + " | band: " + eqBand +
         " | selected track: " + selectedEQTrack);

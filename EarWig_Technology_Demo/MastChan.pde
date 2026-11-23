@@ -1,4 +1,4 @@
-//Represents Reapers master channel strip and gives it its own fader, pan, solo and mute controls. Channel 0 is used as Reaper defaults channel 0 as the master channel
+//Represents Reapers master channel strip and gives it its own fader and solo control. Channel 0 is used as Reaper defaults channel 0 as the master channel
 
 class MasterChannel {
   int MASTER;
@@ -13,10 +13,8 @@ class MasterChannel {
   float volume = 0.75;
   
   boolean draggingFader = false;
-  boolean solo = false;
-boolean masterMute = false;
 
-Button muteButton;
+
 Button soloButton;
 //Stores the master channel strips position and OSC connection.
 //Creates mute and solo buttons using channel 0
@@ -29,13 +27,11 @@ Button soloButton;
     this.h = h;
 this.oscManager = oscManager;
 
-muteButton = new Button(x + 10, y + 430, w - 20, 20,
-                        "MUTE", "MUTE", 0, oscManager);
 soloButton = new Button(x + 10, y + 460, w - 20, 20,
                         "SOLO", "SOLO", 0, oscManager);
   }
 //Draw the master channel's strip including its fader, positions the fader handle relative to the current volume value
-//Draws the solo and mute buttons
+
   void display() {
     // Draw channel background
     fill(40, 44, 52);
@@ -69,13 +65,10 @@ soloButton = new Button(x + 10, y + 460, w - 20, 20,
 
    
     
-   muteButton.display();
-soloButton.display();
 }
 //Forwards mouse presses to the master channels buttons and 
 //begins fader dragging when the mouse is pressed within the fader area
 void mousePressed() {
-    muteButton.mousePressed();
 soloButton.mousePressed();
 
     // Check fader area

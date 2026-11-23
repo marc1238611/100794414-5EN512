@@ -5,7 +5,7 @@ class vuL {
 float vumasterX = 915;  // Horizontal position
 
 
-int maxHeight = 100;
+int maxHeight = 90;
 int numtracks = 4; 
 //array stores the most recent level for each channel. 
 //0 is reserved for the master channel and track numbers are stored at their track number.
@@ -128,8 +128,8 @@ stroke(40, 44, 52);
 stroke(180);
 strokeWeight(1);
 
-rect(x, 250, 15, 100);       // Left meter outline
-rect(x + 25, 250, 15, 100); // Right meter outline
+rect(x, 250, 15, 90);       // Left meter outline
+rect(x + 25, 250, 15, 90); // Right meter outline
 
     
     
@@ -180,3 +180,4 @@ if (masterHeightR >= maxHeight) {
 rect(vumasterX + 25, 350 - masterHeightR, 15, masterHeightR);
 }
 }
+

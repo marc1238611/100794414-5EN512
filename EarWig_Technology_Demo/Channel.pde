@@ -98,7 +98,7 @@ soloButton.mousePressed();
     }
   }
 
-
+//Updates this channels volume while its fader is being dragged
   void mouseDragged() {
     if (draggingFader) {
       updateVolume();

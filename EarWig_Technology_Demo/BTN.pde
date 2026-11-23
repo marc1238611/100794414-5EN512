@@ -11,7 +11,6 @@ class Button {
   int normalColour = color(65);
   int activeColour = color(0, 180, 100);
   int red = color(255, 0, 0);
-  int buttonGroup = 0;
   int repeatDelay = 150; 
   int lastRepeatTime = 0;
   boolean isHeld = false;
@@ -23,7 +22,7 @@ class Button {
   String oscAddress;
   String buttonAction = "OSC";
 
-  Button[] groupButtons;
+
 
 
   
@@ -57,12 +56,15 @@ class Button {
   normalColour = color(75, 80, 90);
   if (action.equals("MUTE")) {
     activeColour = color(red);
-  } else {
+  } else if 
+  (action.equals("RECARM")) {
+  activeColour = color(255, 0, 0);
+} else {
     activeColour = color(255, 165, 0);
   }
 }
   
-  //creates an EQ control button. "SEL" selects the trackf or EQ editing, while "EQ" toggles the tracks EQ.
+  //creates an EQ control button. "SEL" selects the trackf or ReaEQ editing, while "EQ" toggles the tracks ReaEQ.
   Button(float x, float y, String label,
        int trackNumber, OSCManager oscManager) {
          this.x = x;
@@ -117,25 +119,24 @@ class Button {
       return;
     }
       
-    //Selects the track for EQ editing
+    //Selects the track for ReaEQ editing and loads its stored ReaEQ values
     if (isEQButton) {
   if (label.equals("SEL")){
         selectedEQTrack = trackNumber;
+        loadEQTrackValues(trackNumber);
         oscManager.sendInt("/device/track/select", selectedEQTrack);
+        oscManager.sendTrigger("/action/41743");
         for (Knob knob : eqBand1) knob.trackNumber = trackNumber;
 for (Knob knob : eqBand2) knob.trackNumber = trackNumber;
 for (Knob knob : eqBand3) knob.trackNumber = trackNumber;
 for (Knob knob : eqBand4) knob.trackNumber = trackNumber;
-        if (groupButtons !=null) {
-          for (int i = 0; i < groupButtons.length; i++) {
-          groupButtons[i].active =
-          (groupButtons[i] == this);
-        }
-  }
+       
   println("Selected EQ track: " + selectedEQTrack);
+        }
   
- //Toggle EQ bypass for this track and update the buttons active state
-} else if (label.equals("EQ")) {
+  
+ //Toggle ReaEQ bypass for this track and update the buttons active state
+ else if (label.equals("EQ")) {
      active = !active;
     oscManager.setEQEnabled(trackNumber, active);
             println("EQ button toggled for track: " + trackNumber);
@@ -143,17 +144,16 @@ for (Knob knob : eqBand4) knob.trackNumber = trackNumber;
     }
     
     return;
-//Applies mute or solo to the associated track
+//Applies mute or solo or record arm to the associated track
       } else if (buttonAction.equals("MUTE")) {
   active = !active;
-  if (trackNumber == 0) {
-    oscManager.setMasterMute(active);
-  } else {
-    oscManager.setMute(trackNumber, active);
-  }
+  oscManager.setMute(trackNumber, active);
   return;
-}
-else if (buttonAction.equals("SOLO")) {
+} else if (buttonAction.equals("RECARM")) {
+  active = !active;
+ oscManager.setRecordArm(trackNumber, active);
+ return;
+} else if (buttonAction.equals("SOLO")) {
   active = !active;
   oscManager.setSolo(trackNumber, active);
   return;
@@ -186,7 +186,9 @@ else if (label.equals("RECORD")) {
 else if (label.equals("FORWARD")) {
   activeColour = color(200, 0, 0);
 }
- active = !active;
+ if (!label.equals("STOP")) {
+   active = !active;
+ }
       
       oscManager.sendTrigger(oscAddress);
     }
@@ -195,11 +197,9 @@ else if (label.equals("FORWARD")) {
 }
   //Stores the Sel buttons so that when one channel is selected
   //The other channel is deselected.
-  void setGroup(Button[] buttons) {
-  groupButtons = buttons;
-}
 
-//Delays the repeat action for if a button is held down
+
+//Delays the repeat action for if the rewind and forward button is held down
   void repeatAction() {
   if (isHeld && millis() - lastRepeatTime >= repeatDelay) {
     oscManager.sendTrigger(oscAddress);

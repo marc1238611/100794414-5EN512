@@ -9,7 +9,7 @@ class OSCManager {      //OSCManager class
   
 NetAddress reaperAddress;
 //Sets the ip address and port to send OSC messages on to Reaper 
-//MUST MATCH REAPERS RECEIVING IP ADDRESS AND PORT
+//MUST MATCH  PERS RECEIVING IP ADDRESS AND PORT
   OSCManager(PApplet parent, String ip, int reaperPort) {      //constructor for osc communicaitons
   
   
@@ -48,10 +48,6 @@ NetAddress reaperAddress;
   //constrains the pan value to within reapers 0 - 1 range and sends it to the channels pan address
    void setPan(int trackNumber, float pan) {                        //set pan 
     pan = constrain(pan, 0, 1);
- 
- 
-
- 
  String address = "/track/" + trackNumber + "/pan";
     sendFloat(address, pan);
  }
@@ -59,18 +55,16 @@ NetAddress reaperAddress;
   void setMute(int track, boolean mute) {
   sendInt("/track/" + track + "/mute", mute ? 1 : 0);
 }
-
-//Reuses the channels mute command but with track 0 to control the master mute state
-void setMasterMute(boolean mute) {
-  setMute(0, mute);
+void setRecordArm(int track, boolean armed) {
+  sendInt("/track/" + track + "/recarm", armed ? 1 : 0);
 }
 
-
+//Sends a OSC command with no arguments.
     void sendTrigger(String address) {
   OscMessage message = new OscMessage(address);
   oscP5.send(message, reaperAddress);
 }
-//sends the inverse of the enable state as Reapers EQ bypass has 
+//sends the inverse of the enable state as Reapers ReaEQ bypass has 
 //1 means enabled and 0 means bypassed
 void setEQEnabled(int track, boolean enabled) {
   sendInt("/track/" + track + "/fxeq/bypass", enabled ? 1 : 0);
@@ -83,6 +77,8 @@ void setEQEnabled(int track, boolean enabled) {
 sendFloat(address, value);
  }
    
+
+
 
 void play() {
   sendTrigger("/play");
@@ -106,6 +102,7 @@ void rewind() {
 void forward() {
   sendTrigger("/action/40085");
 }
+
 
 
 }
