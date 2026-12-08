@@ -1,18 +1,24 @@
 //Stores the incoming left and right VU levels for each channels and 
 //then draws a pair of meters for each one
-class vuL {
+class vu {
   
 float vumasterX = 915;  // Horizontal position
 
 
 int maxHeight = 90;
-int numtracks = 4; 
+int numtracks;
 //array stores the most recent level for each channel. 
 //0 is reserved for the master channel and track numbers are stored at their track number.
-float[] vuL = new float[5]; 
+float[] vuL;
 
-float[] vuR = new float[5];  
-
+float[] vuR;
+//Allocates left and right levle arrays for each track plus one extra entry at index 0 for the master channel.
+//Track numbers are used as array indexes so normal tracks occupy indexes 1 through numtracks.
+vu(int trackCount) {
+  numtracks = trackCount;
+  vuL = new float[numtracks + 1];
+  vuR = new float[numtracks + 1];
+}
 
 
  
@@ -106,6 +112,7 @@ if (theOscMessage.checkTypetag("f")) {
 } 
 //Draws stereo track meters and the master VU meter, scales levels to the height, limits them to the display range and
 //Changes the color of the VU to red when clipping
+
 void display() 
 
 { 
@@ -121,6 +128,8 @@ rect(vumasterX + 25, 250, 15, 100);  // Right master meter outline
 stroke(40, 44, 52);
   strokeWeight(1); 
 
+//starts at index 1 as index 0 is reserved for the master channel. 
+//The Loop follows numtracks so that the number of displayed meters matches the configured channel count.
   for (int i = 1; i <= numtracks ; i++){
     float x = -45+i*75;
     
@@ -128,8 +137,8 @@ stroke(40, 44, 52);
 stroke(180);
 strokeWeight(1);
 
-rect(x, 250, 15, 90);       // Left meter outline
-rect(x + 25, 250, 15, 90); // Right meter outline
+rect(x, 250, 15, 100);       // Left meter outline
+rect(x + 25, 250, 15, 100); // Right meter outline
 
     
     

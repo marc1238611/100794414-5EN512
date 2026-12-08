@@ -6,23 +6,27 @@ import oscP5.*;
 import netP5.*;
 
 OSCManager oscManager;                        //OSC communication manager
-vuL vuMeters;
+vu vuMeters;
+//Number of tracks controlled by the mixer
+//Arrays that are track dependant use this count so that they have the same number of tracks
+//Master channel is handled separately
 
-Channel[] channels = new Channel[4];
+//stores the channel objects and there associated buttons
+Channel[] channels = new Channel[8];
 MasterChannel[] MasterChannels = new MasterChannel[1];
-Knob[] panKnobs = new Knob[4];
+Knob[] panKnobs = new Knob[channels.length];
 Knob masterPanKnob;
 Button[] transportButtons = new Button[5];
-Button[] recordArm = new Button[4];
+Button[] recordArm = new Button[channels.length];
 
-
+//EQ values are stored separatyely for each track, band aswell as parameter.
 Knob[] eqBand1 = new Knob[3];
 Knob[] eqBand2 = new Knob[3];
 Knob[] eqBand3 = new Knob[3];
 Knob[] eqBand4 = new Knob[3];
-Button[] eqonButtons = new Button[4];
-Button[] eqSelectButtons = new Button[4];
-float[][][] eqTrackValues = new float[4][4][3];
+Button[] eqonButtons = new Button[channels.length];
+Button[] eqSelectButtons = new Button[channels.length];
+float[][][] eqTrackValues = new float[channels.length][4][3];
 
 int selectedEQTrack = 1;
 int colEQ1 = 670;
@@ -45,14 +49,17 @@ void setup() {
   oscManager = new OSCManager(this, "127.0.0.1", 8000);        //creates OSC manager
 
 
+//passes the number of channels to the vu meter to create a meter fort each channel and the master channel
 
-
-  vuMeters = new vuL();
+  vuMeters = new vu(channels.length);
 
   //Creates the mixer channel strips 
   //Each channel represents one track in reaper and has volume, solo, record arm, pan and mute controls in the visual mixer.
   float stripWidth = 75;
   float spacing = 1;
+
+  //Creates the pan knob per track. the loop calculates each knobs horizontal position from the track index so that the controls line up with the channel strips
+  //j+1 converts the zero based array index to reapers track numbering
   for (int j = 0; j < panKnobs.length; j++) {
     float x = 10 + j * (stripWidth + spacing) + stripWidth / 2;
     float y = 370;
@@ -62,6 +69,9 @@ void setup() {
       );
   }
 
+  //Creates the channel object for each reaper track
+  //The Horizontal position increases for eahc track so that they are side by side
+  //i+1 assigns the corresponding Reaper track number
   for (int i = 0; i < channels.length; i++) {
     float startX = 10 + i * (stripWidth + spacing);
 
@@ -70,7 +80,7 @@ void setup() {
       );
       
   }
-//Creates the record arm button
+//Creates the record arm button for each channel
 for (int i = 0; i < recordArm.length; i++) {
   recordArm[i] = new Button(
     channels[i].x + 10,
@@ -107,7 +117,7 @@ transportButtons[2].pauseOscAddress = "/pause";
 
 
 //MASTER CHANNEL
-//Represents the master track in reaper and has volume, solo, pan and mute controls in the visual mixer.
+//Represents the master track in reaper and has volume and pan controls in the visual mixer.
   for (int i = 0; i < MasterChannels.length; i++) {
     float startX = 900 + i * (stripWidth + spacing);
 
@@ -135,12 +145,18 @@ int rowEQstart = 150; //EQ Knob rows start height
   //EQ knob settings
   //EQ knob values are defined in ranges compatible with Reaper
   //Gain is in dB, Frequency is in Hz, and Octave is a multiplier used to determine the EQ filter band response.
+  //these arrays use matching indexes to deifne each EQ control
+  //Index 0 represents gain, index 1 represents frequency and index 2 represents the octave.
+  //the matching minimum, maximum and starting values are used when the knob is created.
   String[] eqLabels = {"GAIN", "FREQ", "OCT"};
-  float[] minValues = {-24, 20, 0.01};
-  float[] maxValues = {24, 24000, 4.00};
+  float[] minValues = {-120, 20, 0.01};
+  float[] maxValues = {12, 24000, 4.00};
   float[] starteqValues = {0, 1000, 1};
 
   //EQ Band 1
+  //creates the three controls for the EQ band 1 by looping through the parameter arrays.
+  //the control index selects the correct label, value range and starting value.
+  //The eqBand property identifiess which Reaper EQ band the knob controls.
   for (int control = 0; control < 3; control++) {
     eqBand1[control] = new Knob(
       colEQ1, rowEQstart + control * 70, 15,
@@ -152,6 +168,8 @@ int rowEQstart = 150; //EQ Knob rows start height
   }
 
   //EQ Band 2
+  // Create the three controls for EQ band 2 using the shared parameter settings.
+
   for (int control = 0; control < 3; control++) {
     eqBand2[control] = new Knob(
       colEQ2, rowEQstart + control * 70, 15,
@@ -163,6 +181,8 @@ int rowEQstart = 150; //EQ Knob rows start height
   }
 
   //EQ Band 3
+  // Create the three controls for EQ band 3 using the shared parameter settings.
+
   for (int control = 0; control < 3; control++) {
     eqBand3[control] = new Knob(
       colEQ3, rowEQstart + control * 70, 15,
@@ -174,6 +194,8 @@ int rowEQstart = 150; //EQ Knob rows start height
   }
 
   //EQ Band 4
+  // Create the three controls for EQ band 4 using the shared parameter settings.
+
   for (int control = 0; control < 3; control++) {
     eqBand4[control] = new Knob(
       colEQ4, rowEQstart + control * 70, 15,
@@ -184,6 +206,10 @@ int rowEQstart = 150; //EQ Knob rows start height
     eqBand4[control].eqBand = 4;
   }
 
+  //Groups the four arrays of EQ knobs into a two-dimensional array
+  //The first index selects the EQ band and the second index selects a paramater within that band.
+  //The nested Loops copy each knob's initial value into the storage array
+  //eqTrackValues uses three dimensions for track, band and parameter. Keeping the EQ setting compartmentalised to each track.
   Knob[][] eqBands = {eqBand1, eqBand2, eqBand3, eqBand4};
   for (int track = 0; track < channels.length; track++) {
     for (int band = 0; band < eqBands.length; band++) {
@@ -195,6 +221,7 @@ int rowEQstart = 150; //EQ Knob rows start height
 
   //Each channel gets a button to turn the REAEQ on or off 
   //aswell as a button to select the channel to change its ReaEQ.
+  //both the EQ on and off button aswell as the SEL button use the tracks position and track number to control the correct reaper track.
   for (int i = 0;i<eqonButtons.length; i++) {
     
     //EQ on/off button
@@ -208,12 +235,11 @@ eqSelectButtons[i] = new  Button(channels[i].x + 10, channels[i].y + 100, "SEL",
 eqSelectButtons[i].buttonH = buttonH;  
 }
 oscManager.startListening(this);
-oscManager.sendInt("/device/track/count", channels.length);
-oscManager.sendInt("/device/track/select", selectedEQTrack);
+
 oscManager.sendTrigger("/action/41743");
 }
 //Restores the stored ReaEQ knob values when a track is selected
-//track numbers start at 1 so subract 1 to find the array index
+// track -1 converts the reaper track number into the corresponding zero based array index.
 void loadEQTrackValues(int track) {
   if (track < 1 || track > channels.length) return;
 
@@ -224,7 +250,9 @@ void loadEQTrackValues(int track) {
     }
   }
 }
-//Saves ReaEQ values so that it can be restored after switching tracks
+//Saves ReaEQ values in the array position for the corresponding track, band and control.
+//The range checks prevent a invalid index from accessing the storage array
+//track and band numbers are converted to zero based indexes before being stored
 void storeEQTrackValue(int track, int band, int control, float value) {
   if (track < 1 || track > channels.length ||
       band < 1 || band > 4 || control < 0 || control > 2) return;
@@ -236,7 +264,8 @@ void storeEQTrackValue(int track, int band, int control, float value) {
 void draw() {
   background(25);
   frameRate(60);
-
+//draws every channel using the same display method. uses loops to avoid 
+//repeating drawing code separately for each track
   for (Channel channel : channels) {
     channel.display();
   }
@@ -374,11 +403,11 @@ void oscEvent(OscMessage theOscMessage) {
 
   vuMeters.oscEvent(theOscMessage);
 
-String address = theOscMessage.addrPattern();
-
-println("Received OSC: " + theOscMessage.addrPattern()
+  
+  String address = theOscMessage.addrPattern();
+  println("Received OSC: " + theOscMessage.addrPattern()
         + " type: " + theOscMessage.typetag());
-
+  
 //Updates per track values from REAPERs OSC Messages
 //Each address corresponds to a specific track property and is mapped to the appropriate UI element.
  for (int i = 0; i < channels.length; i++) {
@@ -425,7 +454,7 @@ if (address.equals("/master/pan") &&
   masterPanKnob.pan =
     map(theOscMessage.get(0).floatValue(), 0, 1, -1, 1);
 }
-    
+
 
 //ReaEQ stuff
 //ReaEQ bypass state is sent as a normalized float from REAPER
@@ -472,6 +501,10 @@ int track;
 
   if (track < 1 || track > channels.length || band < 1 || band > 4) return;
 
+  //Groups the EQ knob arrays so that the parsed band and parameter
+  //Can be used to Locate the correct knob.
+  //This avoids needing a separate lookup for each of the four EQ bands.
+
   Knob[][] bands = {eqBand1, eqBand2, eqBand3, eqBand4};
   Knob knob;
   int control;
@@ -490,6 +523,9 @@ if (parameter.equals("gain/db") || parameter.equals("gain/str")) {
     return;
   }
 
+
+//Constrains the inco,ming value to the knobs permitted range and stores it.
+//Only updates the visible know when its track is selected.
 float value;
 if (msg.checkTypetag("f")) {
   value = msg.get(0).floatValue();
@@ -506,7 +542,7 @@ value = constrain(value, knob.minValue, knob.maxValue);
     knob.pan = value;
   }
 }
-//Converts formatted EQ text into a number, removintg units and converts kHz to Hz. 
+//Converts formatted EQ text into a number, removing units and converts kHz to Hz. 
 //returns NaN (Not a Number) if the text cannot be parsed.
 float parseEqStringValue(String rawValue, boolean isFrequency) {
 String valueText = rawValue.trim().toLowerCase()

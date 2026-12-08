@@ -31,7 +31,8 @@ boolean dragging = false;
    this.oscManager = oscManager;
  }
  
- //Creates an EQ knob with its own label, vlaue range and starting value
+ //Creates an EQ knob with its own label, vlaue range and starting value.
+ //Also records the track number and OSC manager so the knob can send changes to reaper.
  Knob(float x, float y, float knobSize, String label, float minValue, float maxValue, float startValue, int trackNumber, OSCManager oscManager) {
    this.x = x;
    this.y = y;
@@ -58,7 +59,8 @@ boolean dragging = false;
  
   
 float angle;
-//Uses a Logarithmic scale for frequency so that the knob covers the whole range more evenly
+//Uses a Logarithmic scale for frequency so that the knob covers the whole range more evenly.
+//gain and octave use linear mapping
 if (controlType.equals("EQ") && label.equals("FREQ")) {
   angle = map(log(pan), log(minValue), log(maxValue),
               radians(135), radians(405));
@@ -124,6 +126,9 @@ void mouseDragged() {
 oscManager.setPan(trackNumber, reaperPan);
     }
 //ReaEQ EQ knobs
+//Determines which parameter is being edited and saves its value for
+//The selected track, band and control index. 
+//Then sends the mathcing osc address to Reaper.
 else if (controlType.equals("EQ")) {
   int controlIndex = label.equals("GAIN") ? 0 : label.equals("FREQ") ? 1 : 2;
   storeEQTrackValue(selectedEQTrack, eqBand, controlIndex, pan);
@@ -132,10 +137,11 @@ println("EQ knob: " + label + " | band: " + eqBand +
         " | selected track: " + selectedEQTrack);
         
   if (label.equals("GAIN")) {
+     float eqGain = pow(10, pan / 20.0);
     oscManager.sendFloat(
       "/track/" + selectedEQTrack +
       "/fxeq/band/" + eqBand + "/gain/db",
-      pan
+      eqGain
     );
 
   } else if (label.equals("FREQ")) {

@@ -20,6 +20,8 @@ Button soloButton;
 
 //Stores the channels track number, screen position and OSC connection
 //Creates its solo and mute buttons at a position relaitve to the channel strip.
+//The constructor stores its track number and layout, then creates the mute and solo buttons 
+//linked to that same track number.
   Channel(int CHnumber, float x, float y, float w, float h,
     OSCManager oscManager) {
     this.CHnumber = CHnumber;

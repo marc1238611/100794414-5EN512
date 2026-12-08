@@ -42,7 +42,7 @@ soloButton = new Button(x + 10, y + 460, w - 20, 20,
     fill(255);
     textAlign(CENTER, CENTER);
     textSize(14);
-    text(MASTER, x + w / 2, y + 700);
+    text("MASTER ", x + w / 2, y + 700);
 
   
 

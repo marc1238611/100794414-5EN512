@@ -22,7 +22,8 @@ NetAddress reaperAddress;
   oscP5 = new OscP5(parent, 9000);
 }
 //Builds an OSC Message with the requested address and value then sends it to the corresponding Reaper destination. 
-  // Send a float value to an OSC address
+  //Send a float value to an OSC address containing a floating point value and sends it to reaper.
+  //This shared method allows different controls to send values without duplicating message creation.
   void sendFloat(String address, float value) {
     OscMessage message = new OscMessage(address);
     message.add(value);

@@ -119,12 +119,12 @@ class Button {
       return;
     }
       
-    //Selects the track for ReaEQ editing and loads its stored ReaEQ values
+    //Selects the track for ReaEQ editing and loads its stored ReaEQ values 
+    //This ensures that subsequent knob changes are sent to the selected track by the user.
     if (isEQButton) {
   if (label.equals("SEL")){
         selectedEQTrack = trackNumber;
         loadEQTrackValues(trackNumber);
-        oscManager.sendInt("/device/track/select", selectedEQTrack);
         oscManager.sendTrigger("/action/41743");
         for (Knob knob : eqBand1) knob.trackNumber = trackNumber;
 for (Knob knob : eqBand2) knob.trackNumber = trackNumber;
@@ -136,6 +136,7 @@ for (Knob knob : eqBand4) knob.trackNumber = trackNumber;
   
   
  //Toggle ReaEQ bypass for this track and update the buttons active state
+ //Sends the updated state to Reaper so that the interface reflects the user's aciton.
  else if (label.equals("EQ")) {
      active = !active;
     oscManager.setEQEnabled(trackNumber, active);
@@ -144,7 +145,8 @@ for (Knob knob : eqBand4) knob.trackNumber = trackNumber;
     }
     
     return;
-//Applies mute or solo or record arm to the associated track
+//Applies mute or solo or record arm to the associated track.
+//Toggles the button state and sends the corresponding command.
       } else if (buttonAction.equals("MUTE")) {
   active = !active;
   oscManager.setMute(trackNumber, active);
